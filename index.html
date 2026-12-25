@@ -426,8 +426,7 @@
             <button id="typeFilter-expense" onclick="setTypeFilter('expense')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">지출</button>
           </div>
         </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <select id="filterCategory" onchange="renderMonthlyView()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
             <option value="ALL">전체 카테고리</option>
           </select>
@@ -435,6 +434,13 @@
             <option value="ALL">고정/변동 전체</option>
             <option value="fixed">고정비</option>
             <option value="variable">변동비</option>
+          </select>
+          <select id="filterOwner" onchange="renderMonthlyView()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="ALL">실 사용자 전체</option>
+            <option value="공동">공동</option>
+            <option value="남편">남편</option>
+            <option value="아내">아내</option>
+            <option value="기타">기타</option>
           </select>
           <select id="filterPayment" onchange="renderMonthlyView()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
             <option value="ALL">전체 결제수단</option>
@@ -456,10 +462,11 @@
                 <th class="py-2.5 px-3 font-semibold">구분</th>
                 <th class="py-2.5 px-3 font-semibold">전체 / 세부카테고리</th>
                 <th class="py-2.5 px-3 font-semibold">고정/변동</th>
+                <th class="py-2.5 px-3 font-semibold">사용자</th>
                 <th class="py-2.5 px-3 font-semibold">메모</th>
                 <th class="py-2.5 px-3 font-semibold">결제수단</th>
                 <th class="py-2.5 px-3 font-semibold text-right">금액</th>
-                <th class="py-2.5 px-3 font-semibold text-center w-16">삭제</th>
+                <th class="py-2.5 px-3 font-semibold text-center w-24">관리</th>
               </tr>
             </thead>
             <tbody id="expenseTableBody" class="divide-y divide-slate-100"></tbody>
@@ -474,27 +481,24 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-lg font-extrabold text-slate-900">전체 카테고리 &amp; 세부카테고리 관리</h2>
-            <p class="text-xs text-slate-500">기본 카테고리가 등록되어 있으며, 추가·이름변경·삭제 및 고정비/변동비 기본값을 수정할 수 있습니다.</p>
+            <p class="text-xs text-slate-500">수입/지출 카테고리와 세부카테고리, 기본 비용구분(고정/변동)을 자유롭게 편집하세요.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="resetCategoriesToImageDefault()" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
-              기본 카테고리 복원
-            </button>
-            <button onclick="openCategoryModal()" class="px-4 py-1.5 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition">
-              + 전체 카테고리 추가
-            </button>
+            <button onclick="openCategoryModal()" class="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition">+ 전체 카테고리 추가</button>
+            <button onclick="resetCategoriesToImageDefault()" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">기본 카테고리 복원</button>
           </div>
         </div>
-        <div id="categoryManagerGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <div id="categoryManagerGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
       </div>
     </section>
   </main>
 
-  <!-- 모달: 수입/지출 내역 추가 -->
+  <!-- 모달: 수입/지출 내역 추가·수정 -->
   <div id="expenseModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="modal-enter bg-white rounded-2xl max-w-md w-full p-6 shadow-soft border border-slate-200">
       <h3 id="entryModalTitle" class="text-base font-extrabold text-slate-900 mb-4">수입·지출 내역 추가</h3>
       <form onsubmit="saveExpense(event)" class="space-y-3.5">
+        <input type="hidden" id="entryEditId" />
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">구분</label>
@@ -504,8 +508,23 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">날짜</label>
-            <input id="expenseDate" required type="date" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">실 사용자</label>
+            <select id="entryOwner" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold">
+              <option value="공동">공동</option>
+              <option value="남편">남편</option>
+              <option value="아내">아내</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">날짜 선택</label>
+            <input id="expenseDate" required type="date" onchange="syncDateTextFromPicker()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">날짜 숫자입력 (예: 0115)</label>
+            <input id="expenseDateText" type="text" maxlength="10" placeholder="YYYYMMDD 또는 MMDD" oninput="syncDatePickerFromText()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm tabular-nums" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -515,12 +534,12 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">세부카테고리</label>
-            <select id="expenseSubcategory" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"></select>
+            <select id="expenseSubcategory" onchange="syncCostTypeBySubcategory()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"></select>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3" id="costTypePaymentRow">
           <div id="costTypeField">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">고정비 / 변동비</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">고정비 / 변동비 <span class="text-[10px] font-normal text-emerald-600">(자동)</span></label>
             <select id="entryCostType" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
               <option value="variable">변동비</option>
               <option value="fixed">고정비</option>
@@ -548,7 +567,7 @@
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('expenseModal')" class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">취소</button>
-          <button type="submit" class="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">추가</button>
+          <button id="entrySubmitBtn" type="submit" class="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">추가</button>
         </div>
       </form>
     </div>
@@ -762,6 +781,7 @@
 
   <script>
     const TARGET_YEAR = 2026;
+
     const ASSET_TYPES = {
       deposit: { label: '예금/현금', badge: 'bg-emerald-50 text-emerald-700' },
       realestate: { label: '부동산/보증금', badge: 'bg-blue-50 text-blue-700' },
@@ -798,6 +818,102 @@
         { id: 'tax', name: '세금', kind: 'expense', costType: 'fixed', color: '#475569', weight: 0.02, subcategories: ['주민세', '재산세', '자동차세'] },
         { id: 'loan', name: '금융상품(대출)', kind: 'expense', costType: 'fixed', color: '#e11d48', weight: 0.0, subcategories: ['부동산대출', '생활대출'] },
       ];
+    }
+
+    const BUCKET_CATEGORY_MAP = {
+      living: ['식비', '생활용품비', '패션/미용', '문화생활비', '건강', '교통/차량', '통신비'],
+      fixed: ['주거비', '보험', '세금'],
+      future: ['교육'],
+      relation: ['경조사비', '용돈', '이벤트', '출산/육아'],
+      asset: ['저축', '금융상품(대출)'],
+    };
+
+    function getLinkedBucketStats(bucketId) {
+      const catNames = BUCKET_CATEGORY_MAP[bucketId];
+      if (!catNames) return null;
+      const matchedIds = new Set(
+        state.categories
+          .filter(c => c.kind === 'expense' && catNames.includes(c.name.trim()))
+          .map(c => c.id)
+      );
+      let budget = 0;
+      for (let m = 1; m <= 12; m++) {
+        matchedIds.forEach(cid => { budget += Number(state.budgets[m]?.[cid] || 0); });
+      }
+      const used = state.expenses
+        .filter(e => e.type !== 'income' && matchedIds.has(e.category))
+        .reduce((s, e) => s + Number(e.amount || 0), 0);
+      return { budget, used, catNames };
+    }
+
+    function renderAnnualBuckets() {
+      const grid = document.getElementById('annualBucketGrid');
+      const totalsEl = document.getElementById('annualBucketTotals');
+      if (!grid || !totalsEl) return;
+      const buckets = state.annualBuckets || createDefaultAnnualBuckets();
+      let totalBudget = 0, totalUsed = 0;
+
+      const cardsHtml = buckets.map(b => {
+        const linked = getLinkedBucketStats(b.id);
+        const budget = linked ? linked.budget : Number(b.budget || 0);
+        const used = linked ? linked.used : Number(b.used || 0);
+        totalBudget += budget;
+        totalUsed += used;
+        const rem = budget - used;
+        const pct = budget > 0 ? (used / budget) * 100 : (used > 0 ? 100 : 0);
+        const isOver = budget > 0 && rem < 0;
+        const desc = linked ? `<p class="text-[10px] text-slate-400 truncate">연동: ${linked.catNames.join(', ')}</p>` : `<p class="text-[10px] text-amber-600">직접 입력 관리</p>`;
+
+        return `
+          <div class="p-4 rounded-xl border ${isOver ? 'border-rose-200 bg-rose-50/30' : 'border-slate-200/80 bg-slate-50/50'} space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background:${b.color}"></span>
+                  <span class="text-sm font-extrabold text-slate-900">${escapeHtml(b.name)}</span>
+                  ${linked ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-700">자동연동</span>' : ''}
+                  ${isOver ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700">초과</span>' : ''}
+                </div>
+                ${desc}
+              </div>
+              <span class="text-xs font-extrabold tabular-nums shrink-0 ${rem >= 0 ? 'text-emerald-700' : 'text-rose-600'}">잔액 ${formatKRW(rem)}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">연간 예산</label>
+                ${linked
+                  ? `<div class="w-full rounded-lg border border-slate-200/70 bg-slate-100/70 px-2 py-1 text-right text-xs font-bold tabular-nums text-slate-700">${formatKRW(budget)}</div>`
+                  : `<input type="number" min="0" step="any" value="${budget}" onchange="updateAnnualBucket('${b.id}', 'budget', this.value)" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-right text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />`
+                }
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">사용액</label>
+                ${linked
+                  ? `<div class="w-full rounded-lg border border-slate-200/70 bg-slate-100/70 px-2 py-1 text-right text-xs font-bold tabular-nums text-slate-700">${formatKRW(used)}</div>`
+                  : `<input type="number" min="0" step="any" value="${used}" onchange="updateAnnualBucket('${b.id}', 'used', this.value)" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-right text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />`
+                }
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
+                <span>소진율</span>
+                <span class="font-bold ${isOver ? 'text-rose-600' : 'text-slate-700'}">${budget > 0 ? `${pct.toFixed(1)}%` : (used > 0 ? '예산 미설정' : '0%')}</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-200/70 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300 ${isOver ? 'bg-rose-500' : ''}" style="width:${Math.min(100, pct)}%; ${isOver ? '' : `background:${b.color}`}"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const totalRem = totalBudget - totalUsed;
+      totalsEl.innerHTML = `
+        <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">총 예산 ${formatKRW(totalBudget)}</span>
+        <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">총 사용 ${formatKRW(totalUsed)}</span>
+        <span class="px-2.5 py-1 rounded-full ${totalRem >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-100 text-rose-700'}">총 잔액 ${formatKRW(totalRem)}</span>
+      `;
+      grid.innerHTML = cardsHtml;
     }
 
     function createDefaultAnnualBuckets() {
@@ -1165,59 +1281,6 @@
       renderRetirementPlan();
     }
 
-    function renderAnnualBuckets() {
-      const grid = document.getElementById('annualBucketGrid');
-      const totalsEl = document.getElementById('annualBucketTotals');
-      if (!grid || !totalsEl) return;
-      const buckets = state.annualBuckets || createDefaultAnnualBuckets();
-      const totalBudget = buckets.reduce((s, b) => s + Number(b.budget || 0), 0);
-      const totalUsed = buckets.reduce((s, b) => s + Number(b.used || 0), 0);
-      const totalRem = totalBudget - totalUsed;
-      totalsEl.innerHTML = `
-        <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">총 예산 ${formatKRW(totalBudget)}</span>
-        <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">총 사용 ${formatKRW(totalUsed)}</span>
-        <span class="px-2.5 py-1 rounded-full ${totalRem >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-100 text-rose-700'}">총 잔액 ${formatKRW(totalRem)}</span>
-      `;
-      grid.innerHTML = buckets.map(b => {
-        const budget = Number(b.budget || 0);
-        const used = Number(b.used || 0);
-        const rem = budget - used;
-        const pct = budget > 0 ? (used / budget) * 100 : (used > 0 ? 100 : 0);
-        const isOver = budget > 0 && rem < 0;
-        return `
-          <div class="p-4 rounded-xl border ${isOver ? 'border-rose-200 bg-rose-50/30' : 'border-slate-200/80 bg-slate-50/50'} space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-full shrink-0" style="background:${b.color}"></span>
-                <span class="text-sm font-extrabold text-slate-900">${escapeHtml(b.name)}</span>
-                ${isOver ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700">초과</span>' : ''}
-              </div>
-              <span class="text-xs font-extrabold tabular-nums ${rem >= 0 ? 'text-emerald-700' : 'text-rose-600'}">잔액 ${formatKRW(rem)}</span>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">연간 예산</label>
-                <input type="number" min="0" step="any" value="${budget}" onchange="updateAnnualBucket('${b.id}', 'budget', this.value)" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-right text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
-              <div>
-                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">사용액</label>
-                <input type="number" min="0" step="any" value="${used}" onchange="updateAnnualBucket('${b.id}', 'used', this.value)" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-right text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
-            </div>
-            <div class="space-y-1">
-              <div class="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
-                <span>소진율</span>
-                <span class="font-bold ${isOver ? 'text-rose-600' : 'text-slate-700'}">${budget > 0 ? `${pct.toFixed(1)}%` : (used > 0 ? '예산 미설정' : '0%')}</span>
-              </div>
-              <div class="w-full h-2 rounded-full bg-slate-200/70 overflow-hidden">
-                <div class="h-full rounded-full transition-all duration-300 ${isOver ? 'bg-rose-500' : ''}" style="width:${Math.min(100, pct)}%; ${isOver ? '' : `background:${b.color}`}"></div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
     function updateAnnualBucket(id, field, value) {
       if (!state.annualBuckets) state.annualBuckets = createDefaultAnnualBuckets();
       state.annualBuckets = state.annualBuckets.map(b => b.id === id ? { ...b, [field]: Math.max(0, Number(value || 0)) } : b);
@@ -1551,6 +1614,7 @@
       catSel.value = state.categories.some(c => c.id === prevCat) ? prevCat : 'ALL';
 
       const costFilter = document.getElementById('filterCostType').value;
+      const ownerFilter = document.getElementById('filterOwner').value;
       const payFilter = document.getElementById('filterPayment').value;
       const kw = (document.getElementById('filterKeyword').value || '').trim().toLowerCase();
 
@@ -1558,18 +1622,21 @@
         .filter(e => state.entryTypeFilter === 'ALL' || e.type === state.entryTypeFilter)
         .filter(e => catSel.value === 'ALL' || e.category === catSel.value)
         .filter(e => costFilter === 'ALL' || (e.type !== 'income' && e.costType === costFilter))
+        .filter(e => ownerFilter === 'ALL' || (e.owner || '공동') === ownerFilter)
         .filter(e => payFilter === 'ALL' || e.payment === payFilter)
         .filter(e => !kw || (e.memo || '').toLowerCase().includes(kw) || (e.subcategory || '').toLowerCase().includes(kw))
         .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
       const tbody = document.getElementById('expenseTableBody');
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-slate-400">조건에 맞는 내역이 없습니다.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-xs text-slate-400">조건에 맞는 내역이 없습니다.</td></tr>`;
         return;
       }
       tbody.innerHTML = filtered.map(e => {
         const cat = state.categories.find(c => c.id === e.category) || { name: '기타', color: '#64748b' };
         const isInc = e.type === 'income';
+        const owner = e.owner || '공동';
+        const ownerClass = owner === '남편' ? 'bg-blue-50 text-blue-700' : owner === '아내' ? 'bg-pink-50 text-pink-700' : owner === '기타' ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-700';
         return `
           <tr class="hover:bg-slate-50/80">
             <td class="py-2.5 px-3 text-xs tabular-nums text-slate-600 whitespace-nowrap">${e.date}</td>
@@ -1585,15 +1652,128 @@
             <td class="py-2.5 px-3 text-xs whitespace-nowrap">
               ${isInc ? '<span class="text-slate-400">-</span>' : `<span class="px-1.5 py-0.5 rounded text-[11px] font-semibold ${e.costType === 'fixed' ? 'bg-slate-100 text-slate-700' : 'bg-amber-50 text-amber-700'}">${e.costType === 'fixed' ? '고정비' : '변동비'}</span>`}
             </td>
+            <td class="py-2.5 px-3 text-xs whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${ownerClass}">${escapeHtml(owner)}</span>
+            </td>
             <td class="py-2.5 px-3 text-slate-800">${escapeHtml(e.memo || '-')}</td>
             <td class="py-2.5 px-3 text-xs text-slate-500 whitespace-nowrap">${e.payment}</td>
             <td class="py-2.5 px-3 text-right font-bold tabular-nums whitespace-nowrap ${isInc ? 'text-sky-700' : 'text-slate-900'}">${isInc ? '+' : '-'}${formatKRW(e.amount)}</td>
-            <td class="py-2.5 px-3 text-center">
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              <button onclick="openEditEntryModal('${e.id}')" class="text-xs font-semibold text-slate-500 hover:text-slate-900 mr-1.5">수정</button>
               <button onclick="deleteExpense('${e.id}')" class="text-xs font-semibold text-rose-500 hover:text-rose-700">삭제</button>
             </td>
           </tr>
         `;
       }).join('');
+    }
+
+    function syncDateTextFromPicker() {
+      const val = document.getElementById('expenseDate').value;
+      if (val) document.getElementById('expenseDateText').value = val.replace(/-/g, '');
+    }
+    function syncDatePickerFromText() {
+      const raw = (document.getElementById('expenseDateText').value || '').replace(/[^0-9]/g, '');
+      let iso = '';
+      if (raw.length === 8) {
+        iso = `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`;
+      } else if (raw.length === 4) {
+        iso = `${TARGET_YEAR}-${raw.slice(0, 2)}-${raw.slice(2, 4)}`;
+      }
+      if (iso) {
+        const dt = new Date(iso);
+        if (!isNaN(dt.getTime())) {
+          document.getElementById('expenseDate').value = iso;
+        }
+      }
+    }
+    function openEntryModal(defaultType = 'expense') {
+      const mm = String(state.selectedMonth).padStart(2, '0');
+      const defDate = `${TARGET_YEAR}-${mm}-01`;
+      document.getElementById('entryEditId').value = '';
+      document.getElementById('entryModalTitle').textContent = defaultType === 'income' ? '수입 내역 추가' : '지출 내역 추가';
+      document.getElementById('entrySubmitBtn').textContent = '추가';
+      document.getElementById('entryType').value = defaultType;
+      document.getElementById('entryOwner').value = '공동';
+      document.getElementById('expenseDate').value = defDate;
+      document.getElementById('expenseDateText').value = defDate.replace(/-/g, '');
+      document.getElementById('expenseAmount').value = '';
+      document.getElementById('expenseMemo').value = '';
+      syncEntryFormByType();
+      openModal('expenseModal');
+    }
+    function openEditEntryModal(id) {
+      const item = state.expenses.find(e => e.id === id);
+      if (!item) return;
+      document.getElementById('entryEditId').value = item.id;
+      document.getElementById('entryModalTitle').textContent = item.type === 'income' ? '수입 내역 수정' : '지출 내역 수정';
+      document.getElementById('entrySubmitBtn').textContent = '수정 저장';
+      document.getElementById('entryType').value = item.type || 'expense';
+      document.getElementById('entryOwner').value = item.owner || '공동';
+      document.getElementById('expenseDate').value = item.date || `${TARGET_YEAR}-01-01`;
+      document.getElementById('expenseDateText').value = (item.date || '').replace(/-/g, '');
+      syncEntryFormByType();
+      document.getElementById('expenseCategory').value = item.category;
+      syncSubcategoriesSelect();
+      document.getElementById('expenseSubcategory').value = item.subcategory || '기타';
+      if (item.type !== 'income') {
+        document.getElementById('entryCostType').value = item.costType || 'variable';
+      }
+      document.getElementById('expensePayment').value = item.payment || '계좌이체';
+      document.getElementById('expenseAmount').value = item.amount || '';
+      document.getElementById('expenseMemo').value = item.memo || '';
+      openModal('expenseModal');
+    }
+    function syncEntryFormByType() {
+      const type = document.getElementById('entryType').value;
+      const list = type === 'income' ? getIncomeCategories() : getExpenseCategories();
+      const catSel = document.getElementById('expenseCategory');
+      catSel.innerHTML = list.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      document.getElementById('costTypeField').classList.toggle('hidden', type === 'income');
+      syncSubcategoriesSelect();
+    }
+    function syncSubcategoriesSelect() {
+      const catId = document.getElementById('expenseCategory').value;
+      const cat = state.categories.find(c => c.id === catId);
+      const subs = cat?.subcategories?.length ? cat.subcategories : ['기타'];
+      const subSel = document.getElementById('expenseSubcategory');
+      subSel.innerHTML = subs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      subSel.onchange = syncCostTypeBySubcategory;
+      syncCostTypeBySubcategory();
+    }
+    function syncCostTypeBySubcategory() {
+      const catId = document.getElementById('expenseCategory').value;
+      const subName = document.getElementById('expenseSubcategory').value;
+      const cat = state.categories.find(c => c.id === catId);
+      if (cat && cat.kind === 'expense') {
+        document.getElementById('entryCostType').value = cat.subCostTypes?.[subName] || cat.costType || 'variable';
+      }
+    }
+    function saveExpense(e) {
+      e.preventDefault();
+      const editId = document.getElementById('entryEditId').value;
+      const type = document.getElementById('entryType').value;
+      const date = document.getElementById('expenseDate').value;
+      const catId = document.getElementById('expenseCategory').value;
+      const cat = state.categories.find(c => c.id === catId);
+      const payload = {
+        id: editId || uid(),
+        type, date, category: catId,
+        owner: document.getElementById('entryOwner').value || '공동',
+        subcategory: document.getElementById('expenseSubcategory').value || '기타',
+        costType: type === 'income' ? 'variable' : document.getElementById('entryCostType').value,
+        amount: Math.max(1, Number(document.getElementById('expenseAmount').value || 0)),
+        payment: document.getElementById('expensePayment').value,
+        memo: document.getElementById('expenseMemo').value.trim() || (cat?.name || ''),
+      };
+      if (editId) {
+        state.expenses = state.expenses.map(item => item.id === editId ? payload : item);
+      } else {
+        state.expenses.push(payload);
+      }
+      const m = Number(date.split('-')[1]);
+      if (m >= 1 && m <= 12) state.selectedMonth = m;
+      saveState(); closeModal('expenseModal'); renderMonthlyView();
+      showToast(editId ? '내역이 수정되었습니다.' : (type === 'income' ? '수입 내역이 추가되었습니다.' : '지출 내역이 추가되었습니다.'));
     }
 
     function selectMonth(m) { state.selectedMonth = m; saveState(); renderMonthlyView(); }
@@ -1627,61 +1807,6 @@
       showToast(`${TARGET_YEAR}년 1~12월 예산이 균등 배분되었습니다.`);
     }
 
-    function openEntryModal(defaultType = 'expense') {
-      const mm = String(state.selectedMonth).padStart(2, '0');
-      document.getElementById('entryModalTitle').textContent = defaultType === 'income' ? '수입 내역 추가' : '지출 내역 추가';
-      document.getElementById('entryType').value = defaultType;
-      document.getElementById('expenseDate').value = `${TARGET_YEAR}-${mm}-01`;
-      document.getElementById('expenseAmount').value = '';
-      document.getElementById('expenseMemo').value = '';
-      syncEntryFormByType();
-      openModal('expenseModal');
-    }
-    function syncEntryFormByType() {
-      const type = document.getElementById('entryType').value;
-      const list = type === 'income' ? getIncomeCategories() : getExpenseCategories();
-      const catSel = document.getElementById('expenseCategory');
-      catSel.innerHTML = list.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
-      document.getElementById('costTypeField').classList.toggle('hidden', type === 'income');
-      syncSubcategoriesSelect();
-    }
-    function syncSubcategoriesSelect() {
-      const catId = document.getElementById('expenseCategory').value;
-      const cat = state.categories.find(c => c.id === catId);
-      const subs = cat?.subcategories?.length ? cat.subcategories : ['기타'];
-      const subSel = document.getElementById('expenseSubcategory');
-      subSel.innerHTML = subs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-      subSel.onchange = syncCostTypeBySubcategory;
-      syncCostTypeBySubcategory();
-    }
-    function syncCostTypeBySubcategory() {
-      const catId = document.getElementById('expenseCategory').value;
-      const subName = document.getElementById('expenseSubcategory').value;
-      const cat = state.categories.find(c => c.id === catId);
-      if (cat && cat.kind === 'expense') {
-        document.getElementById('entryCostType').value = cat.subCostTypes?.[subName] || cat.costType || 'variable';
-      }
-    }
-    function saveExpense(e) {
-      e.preventDefault();
-      const type = document.getElementById('entryType').value;
-      const date = document.getElementById('expenseDate').value;
-      const catId = document.getElementById('expenseCategory').value;
-      const cat = state.categories.find(c => c.id === catId);
-      state.expenses.push({
-        id: uid(),
-        type, date, category: catId,
-        subcategory: document.getElementById('expenseSubcategory').value || '기타',
-        costType: type === 'income' ? 'variable' : document.getElementById('entryCostType').value,
-        amount: Math.max(1, Number(document.getElementById('expenseAmount').value || 0)),
-        payment: document.getElementById('expensePayment').value,
-        memo: document.getElementById('expenseMemo').value.trim() || (cat?.name || ''),
-      });
-      const m = Number(date.split('-')[1]);
-      if (m >= 1 && m <= 12) state.selectedMonth = m;
-      saveState(); closeModal('expenseModal'); renderMonthlyView();
-      showToast(type === 'income' ? '수입 내역이 추가되었습니다.' : '지출 내역이 추가되었습니다.');
-    }
     function deleteExpense(id) {
       state.expenses = state.expenses.filter(e => e.id !== id);
       saveState(); renderMonthlyView();
