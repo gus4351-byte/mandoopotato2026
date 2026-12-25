@@ -196,27 +196,27 @@
         <div id="annualBucketGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
       </div>
 
-      <!-- 연말정산 · 결제수단별 연간 사용액 요약 (전체 / 사용자별) -->
+      <!-- 연말정산 · 결제수단별 연간 사용액 요약 (전체 / 결제자별) -->
       <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/70 shadow-card space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-base font-bold text-slate-900">연말정산 · 결제수단별 연간 사용액</h2>
-            <p class="text-xs text-slate-500">신용카드 · 체크카드 · 현금 · 지역화폐 등 연간 지출 총액을 전체 및 실 사용자별로 확인합니다.</p>
+            <p class="text-xs text-slate-500">신용카드 · 체크카드 · 현금 · 지역화폐 등 연간 지출 총액과 연말정산 목표 대비 남은 금액을 결제자(남편/아내)별로 확인합니다.</p>
           </div>
           <div id="taxOwnerTabs" class="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
-            <button type="button" onclick="setTaxOwnerFilter('ALL')" data-tax-owner="ALL" class="px-2.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs">전체</button>
-            <button type="button" onclick="setTaxOwnerFilter('공동')" data-tax-owner="공동" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">공동</button>
-            <button type="button" onclick="setTaxOwnerFilter('남편')" data-tax-owner="남편" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">남편</button>
-            <button type="button" onclick="setTaxOwnerFilter('아내')" data-tax-owner="아내" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">아내</button>
-            <button type="button" onclick="setTaxOwnerFilter('기타')" data-tax-owner="기타" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">기타</button>
+            <button type="button" onclick="setTaxOwnerFilter('ALL')" data-tax-owner="ALL" class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs">전체</button>
+            <button type="button" onclick="setTaxOwnerFilter('남편')" data-tax-owner="남편" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">남편</button>
+            <button type="button" onclick="setTaxOwnerFilter('아내')" data-tax-owner="아내" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">아내</button>
           </div>
         </div>
+        <!-- 결제자별 연말정산 목표 사용액 & 남은 금액 -->
+        <div id="taxTargetGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         <div id="taxPaymentCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
         <div class="overflow-x-auto border border-slate-100 rounded-xl">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="bg-slate-50 text-slate-500 border-b border-slate-100">
-                <th class="py-2.5 px-3 font-semibold">사용자</th>
+                <th class="py-2.5 px-3 font-semibold">결제자</th>
                 <th class="py-2.5 px-3 font-semibold text-right">신용카드</th>
                 <th class="py-2.5 px-3 font-semibold text-right">체크카드</th>
                 <th class="py-2.5 px-3 font-semibold text-right">현금</th>
@@ -471,11 +471,9 @@
             <option value="variable">변동비</option>
           </select>
           <select id="filterOwner" onchange="renderMonthlyView()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <option value="ALL">실 사용자 전체</option>
-            <option value="공동">공동</option>
+            <option value="ALL">결제자 전체</option>
             <option value="남편">남편</option>
             <option value="아내">아내</option>
-            <option value="기타">기타</option>
           </select>
           <select id="filterPayment" onchange="renderMonthlyView()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
             <option value="ALL">전체 결제수단</option>
@@ -497,7 +495,7 @@
                 <th class="py-2.5 px-3 font-semibold">구분</th>
                 <th class="py-2.5 px-3 font-semibold">전체 / 세부카테고리</th>
                 <th class="py-2.5 px-3 font-semibold">고정/변동</th>
-                <th class="py-2.5 px-3 font-semibold">사용자</th>
+                <th class="py-2.5 px-3 font-semibold">결제자</th>
                 <th class="py-2.5 px-3 font-semibold">메모</th>
                 <th class="py-2.5 px-3 font-semibold">결제수단</th>
                 <th class="py-2.5 px-3 font-semibold text-right">금액</th>
@@ -543,12 +541,10 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">실 사용자</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">결제자</label>
             <select id="entryOwner" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold">
-              <option value="공동">공동</option>
               <option value="남편">남편</option>
               <option value="아내">아내</option>
-              <option value="기타">기타</option>
             </select>
           </div>
         </div>
@@ -988,6 +984,7 @@
           optimistic: { monthlyExpense: 0, essentialCost: 0, sustainableCashflow: 0 },
         },
         annualBuckets: createDefaultAnnualBuckets(),
+        taxTargets: { '남편': 0, '아내': 0 },
       };
     }
 
@@ -1133,6 +1130,10 @@
         merged.annualBuckets = defaultBuckets;
       }
       merged.version = 2;
+      merged.taxTargets = {
+        '남편': Number(rawObj.taxTargets?.['남편'] || 0),
+        '아내': Number(rawObj.taxTargets?.['아내'] || 0),
+      };
       return merged;
     }
 
@@ -1319,28 +1320,79 @@
 
     let taxOwnerFilter = 'ALL';
     const TAX_PAYMENTS = ['신용카드', '체크카드', '현금', '경기지역화폐', '페이머니', '계좌이체'];
-    const TAX_OWNERS = ['공동', '남편', '아내', '기타'];
+    const TAX_OWNERS = ['남편', '아내'];
+    const TAX_DEDUCTIBLE_PAYMENTS = ['신용카드', '체크카드', '현금', '경기지역화폐', '페이머니'];
 
     function setTaxOwnerFilter(owner) {
       taxOwnerFilter = owner;
       document.querySelectorAll('#taxOwnerTabs button').forEach(btn => {
         const active = btn.dataset.taxOwner === owner;
         btn.className = active
-          ? 'px-2.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs'
-          : 'px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900';
+          ? 'px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs'
+          : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900';
       });
       renderTaxPaymentSummary();
     }
 
+    function updateTaxTarget(owner, value) {
+      if (!state.taxTargets) state.taxTargets = { '남편': 0, '아내': 0 };
+      state.taxTargets[owner] = Math.max(0, Number(value || 0));
+      saveState();
+      renderTaxPaymentSummary();
+      showToast(`${owner} 연말정산 목표 금액이 저장되었습니다.`);
+    }
+
     function renderTaxPaymentSummary() {
+      const targetGrid = document.getElementById('taxTargetGrid');
       const cardsEl = document.getElementById('taxPaymentCards');
       const tbody = document.getElementById('taxOwnerTableBody');
       if (!cardsEl || !tbody) return;
 
       const expenses = state.expenses.filter(e => e.type !== 'income');
+      const getOwner = (e) => (e.owner === '아내' ? '아내' : '남편');
       const filtered = taxOwnerFilter === 'ALL'
         ? expenses
-        : expenses.filter(e => (e.owner || '공동') === taxOwnerFilter);
+        : expenses.filter(e => getOwner(e) === taxOwnerFilter);
+
+      if (targetGrid) {
+        const targets = state.taxTargets || { '남편': 0, '아내': 0 };
+        targetGrid.innerHTML = TAX_OWNERS.map(owner => {
+          const target = Number(targets[owner] || 0);
+          const used = expenses
+            .filter(e => getOwner(e) === owner && TAX_DEDUCTIBLE_PAYMENTS.includes(e.payment))
+            .reduce((s, e) => s + Number(e.amount || 0), 0);
+          const rem = Math.max(0, target - used);
+          const pct = target > 0 ? Math.min(100, (used / target) * 100) : 0;
+          const achieved = target > 0 && used >= target;
+          const badgeColor = owner === '남편' ? 'bg-blue-50 text-blue-700' : 'bg-pink-50 text-pink-700';
+          const barColor = achieved ? 'bg-emerald-500' : (owner === '남편' ? 'bg-blue-500' : 'bg-pink-500');
+          return `
+            <div class="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/60 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeColor}">${owner}</span>
+                  <span class="text-xs font-bold text-slate-700">연말정산 목표</span>
+                  ${achieved ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700">목표 달성</span>' : ''}
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] text-slate-400">기준액</span>
+                  <input type="number" min="0" step="10000" value="${target}" placeholder="예: 12000000" onchange="updateTaxTarget('${owner}', this.value)" class="w-28 sm:w-32 rounded-lg border border-slate-200 bg-white px-2 py-1 text-right text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+                <span class="text-slate-600">공제 대상 사용 <strong class="text-slate-900">${formatKRW(used)}</strong></span>
+                <span class="font-extrabold ${achieved ? 'text-emerald-700' : 'text-amber-700'}">
+                  ${target > 0 ? (achieved ? `초과 달성 +${formatKRW(used - target)}` : `남은 금액 ${formatKRW(rem)}`) : '목표 금액을 입력하세요'}
+                </span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-200/70 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300 ${barColor}" style="width:${pct}%"></div>
+              </div>
+              <p class="text-[10px] text-slate-400">※ 신용카드·체크카드·현금·경기지역화폐·페이머니 합산 (계좌이체 제외)</p>
+            </div>
+          `;
+        }).join('');
+      }
 
       const totalsByPay = Object.fromEntries(TAX_PAYMENTS.map(p => [p, 0]));
       let grand = 0;
@@ -1377,7 +1429,7 @@
       const rowsHtml = TAX_OWNERS.map(owner => {
         const rowTotals = Object.fromEntries(TAX_PAYMENTS.map(p => [p, 0]));
         let rowSum = 0;
-        expenses.filter(e => (e.owner || '공동') === owner).forEach(e => {
+        expenses.filter(e => getOwner(e) === owner).forEach(e => {
           const amt = Number(e.amount || 0);
           const pay = TAX_PAYMENTS.includes(e.payment) ? e.payment : '계좌이체';
           rowTotals[pay] += amt;
@@ -1752,7 +1804,7 @@
         .filter(e => state.entryTypeFilter === 'ALL' || e.type === state.entryTypeFilter)
         .filter(e => catSel.value === 'ALL' || e.category === catSel.value)
         .filter(e => costFilter === 'ALL' || (e.type !== 'income' && e.costType === costFilter))
-        .filter(e => ownerFilter === 'ALL' || (e.owner || '공동') === ownerFilter)
+        .filter(e => ownerFilter === 'ALL' || (e.owner === '아내' ? '아내' : '남편') === ownerFilter)
         .filter(e => payFilter === 'ALL' || e.payment === payFilter)
         .filter(e => !kw || (e.memo || '').toLowerCase().includes(kw) || (e.subcategory || '').toLowerCase().includes(kw))
         .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -1765,8 +1817,8 @@
       tbody.innerHTML = filtered.map(e => {
         const cat = state.categories.find(c => c.id === e.category) || { name: '기타', color: '#64748b' };
         const isInc = e.type === 'income';
-        const owner = e.owner || '공동';
-        const ownerClass = owner === '남편' ? 'bg-blue-50 text-blue-700' : owner === '아내' ? 'bg-pink-50 text-pink-700' : owner === '기타' ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-700';
+        const owner = e.owner === '아내' ? '아내' : '남편';
+        const ownerClass = owner === '남편' ? 'bg-blue-50 text-blue-700' : 'bg-pink-50 text-pink-700';
         return `
           <tr class="hover:bg-slate-50/80">
             <td class="py-2.5 px-3 text-xs tabular-nums text-slate-600 whitespace-nowrap">${e.date}</td>
@@ -1823,7 +1875,7 @@
       document.getElementById('entryModalTitle').textContent = defaultType === 'income' ? '수입 내역 추가' : '지출 내역 추가';
       document.getElementById('entrySubmitBtn').textContent = '추가';
       document.getElementById('entryType').value = defaultType;
-      document.getElementById('entryOwner').value = '공동';
+      document.getElementById('entryOwner').value = '남편';
       document.getElementById('expenseDate').value = defDate;
       document.getElementById('expenseDateText').value = defDate.replace(/-/g, '');
       document.getElementById('expenseAmount').value = '';
@@ -1838,7 +1890,7 @@
       document.getElementById('entryModalTitle').textContent = item.type === 'income' ? '수입 내역 수정' : '지출 내역 수정';
       document.getElementById('entrySubmitBtn').textContent = '수정 저장';
       document.getElementById('entryType').value = item.type || 'expense';
-      document.getElementById('entryOwner').value = item.owner || '공동';
+      document.getElementById('entryOwner').value = item.owner === '아내' ? '아내' : '남편';
       document.getElementById('expenseDate').value = item.date || `${TARGET_YEAR}-01-01`;
       document.getElementById('expenseDateText').value = (item.date || '').replace(/-/g, '');
       syncEntryFormByType();
@@ -1888,7 +1940,7 @@
       const payload = {
         id: editId || uid(),
         type, date, category: catId,
-        owner: document.getElementById('entryOwner').value || '공동',
+        owner: document.getElementById('entryOwner').value || '남편',
         subcategory: document.getElementById('expenseSubcategory').value || '기타',
         costType: type === 'income' ? 'variable' : document.getElementById('entryCostType').value,
         amount: Math.max(1, Number(document.getElementById('expenseAmount').value || 0)),
