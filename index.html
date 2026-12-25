@@ -196,6 +196,41 @@
         <div id="annualBucketGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
       </div>
 
+      <!-- 연말정산 · 결제수단별 연간 사용액 요약 (전체 / 사용자별) -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/70 shadow-card space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">연말정산 · 결제수단별 연간 사용액</h2>
+            <p class="text-xs text-slate-500">신용카드 · 체크카드 · 현금 · 지역화폐 등 연간 지출 총액을 전체 및 실 사용자별로 확인합니다.</p>
+          </div>
+          <div id="taxOwnerTabs" class="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+            <button type="button" onclick="setTaxOwnerFilter('ALL')" data-tax-owner="ALL" class="px-2.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs">전체</button>
+            <button type="button" onclick="setTaxOwnerFilter('공동')" data-tax-owner="공동" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">공동</button>
+            <button type="button" onclick="setTaxOwnerFilter('남편')" data-tax-owner="남편" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">남편</button>
+            <button type="button" onclick="setTaxOwnerFilter('아내')" data-tax-owner="아내" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">아내</button>
+            <button type="button" onclick="setTaxOwnerFilter('기타')" data-tax-owner="기타" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">기타</button>
+          </div>
+        </div>
+        <div id="taxPaymentCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+        <div class="overflow-x-auto border border-slate-100 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 border-b border-slate-100">
+                <th class="py-2.5 px-3 font-semibold">사용자</th>
+                <th class="py-2.5 px-3 font-semibold text-right">신용카드</th>
+                <th class="py-2.5 px-3 font-semibold text-right">체크카드</th>
+                <th class="py-2.5 px-3 font-semibold text-right">현금</th>
+                <th class="py-2.5 px-3 font-semibold text-right">경기지역화폐</th>
+                <th class="py-2.5 px-3 font-semibold text-right">페이머니</th>
+                <th class="py-2.5 px-3 font-semibold text-right">계좌이체</th>
+                <th class="py-2.5 px-3 font-semibold text-right text-slate-900">합계</th>
+              </tr>
+            </thead>
+            <tbody id="taxOwnerTableBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/70 shadow-card">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -1272,6 +1307,7 @@
       document.getElementById('variableExpenseBar').style.width = `${varPct}%`;
 
       renderAnnualBuckets();
+      renderTaxPaymentSummary();
       renderAssets(m);
       renderInvestments(m);
       drawMonthlyBarChart(m);
@@ -1279,6 +1315,100 @@
       drawNetWorthLineChart(m);
       renderGoals();
       renderRetirementPlan();
+    }
+
+    let taxOwnerFilter = 'ALL';
+    const TAX_PAYMENTS = ['신용카드', '체크카드', '현금', '경기지역화폐', '페이머니', '계좌이체'];
+    const TAX_OWNERS = ['공동', '남편', '아내', '기타'];
+
+    function setTaxOwnerFilter(owner) {
+      taxOwnerFilter = owner;
+      document.querySelectorAll('#taxOwnerTabs button').forEach(btn => {
+        const active = btn.dataset.taxOwner === owner;
+        btn.className = active
+          ? 'px-2.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs'
+          : 'px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900';
+      });
+      renderTaxPaymentSummary();
+    }
+
+    function renderTaxPaymentSummary() {
+      const cardsEl = document.getElementById('taxPaymentCards');
+      const tbody = document.getElementById('taxOwnerTableBody');
+      if (!cardsEl || !tbody) return;
+
+      const expenses = state.expenses.filter(e => e.type !== 'income');
+      const filtered = taxOwnerFilter === 'ALL'
+        ? expenses
+        : expenses.filter(e => (e.owner || '공동') === taxOwnerFilter);
+
+      const totalsByPay = Object.fromEntries(TAX_PAYMENTS.map(p => [p, 0]));
+      let grand = 0;
+      filtered.forEach(e => {
+        const amt = Number(e.amount || 0);
+        const pay = TAX_PAYMENTS.includes(e.payment) ? e.payment : '계좌이체';
+        totalsByPay[pay] += amt;
+        grand += amt;
+      });
+
+      const colorMap = {
+        '신용카드': 'bg-indigo-50/70 text-indigo-800 border-indigo-100',
+        '체크카드': 'bg-emerald-50/70 text-emerald-800 border-emerald-100',
+        '현금': 'bg-amber-50/70 text-amber-800 border-amber-100',
+        '경기지역화폐': 'bg-sky-50/70 text-sky-800 border-sky-100',
+        '페이머니': 'bg-purple-50/70 text-purple-800 border-purple-100',
+        '계좌이체': 'bg-slate-50 text-slate-800 border-slate-200/70',
+      };
+
+      cardsEl.innerHTML = TAX_PAYMENTS.map(p => {
+        const val = totalsByPay[p];
+        const pct = grand > 0 ? (val / grand) * 100 : 0;
+        return `
+          <div class="rounded-xl p-3 border ${colorMap[p]}">
+            <div class="flex items-center justify-between text-[11px] font-semibold opacity-80">
+              <span>${p}</span>
+              <span class="tabular-nums">${pct.toFixed(0)}%</span>
+            </div>
+            <div class="mt-1 text-sm font-extrabold tabular-nums">${formatKRW(val)}</div>
+          </div>
+        `;
+      }).join('');
+
+      const rowsHtml = TAX_OWNERS.map(owner => {
+        const rowTotals = Object.fromEntries(TAX_PAYMENTS.map(p => [p, 0]));
+        let rowSum = 0;
+        expenses.filter(e => (e.owner || '공동') === owner).forEach(e => {
+          const amt = Number(e.amount || 0);
+          const pay = TAX_PAYMENTS.includes(e.payment) ? e.payment : '계좌이체';
+          rowTotals[pay] += amt;
+          rowSum += amt;
+        });
+        const isActive = taxOwnerFilter === owner;
+        return `
+          <tr class="${isActive ? 'bg-emerald-50/40' : 'hover:bg-slate-50/80'}">
+            <td class="py-2.5 px-3 font-bold text-slate-800">${owner}</td>
+            ${TAX_PAYMENTS.map(p => `<td class="py-2.5 px-3 text-right text-slate-600">${formatKRW(rowTotals[p])}</td>`).join('')}
+            <td class="py-2.5 px-3 text-right font-extrabold text-slate-900">${formatKRW(rowSum)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const colTotals = Object.fromEntries(TAX_PAYMENTS.map(p => [p, 0]));
+      let totalAll = 0;
+      expenses.forEach(e => {
+        const amt = Number(e.amount || 0);
+        const pay = TAX_PAYMENTS.includes(e.payment) ? e.payment : '계좌이체';
+        colTotals[pay] += amt;
+        totalAll += amt;
+      });
+
+      tbody.innerHTML = rowsHtml + `
+        <tr class="bg-slate-50 border-t-2 border-slate-200 font-extrabold text-slate-900">
+          <td class="py-2.5 px-3">전체 합계</td>
+          ${TAX_PAYMENTS.map(p => `<td class="py-2.5 px-3 text-right">${formatKRW(colTotals[p])}</td>`).join('')}
+          <td class="py-2.5 px-3 text-right text-emerald-700">${formatKRW(totalAll)}</td>
+        </tr>
+      `;
     }
 
     function updateAnnualBucket(id, field, value) {
