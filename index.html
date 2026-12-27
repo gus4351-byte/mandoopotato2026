@@ -487,6 +487,16 @@
           <input id="filterKeyword" oninput="renderMonthlyView()" type="text" placeholder="세부카테고리·메모 검색..." class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
 
+        <!-- 필터 적용 결과 합계 요약 -->
+        <div id="filteredSummaryBar" class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs font-bold tabular-nums">
+          <span class="text-slate-600">조회 결과 <span id="filteredCount" class="text-slate-900">0건</span></span>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span class="text-sky-700">수입 <span id="filteredIncomeSum">₩0</span></span>
+            <span class="text-slate-900">지출 <span id="filteredExpenseSum">₩0</span></span>
+            <span id="filteredNetWrap" class="text-emerald-700">순합계 <span id="filteredNetSum">₩0</span></span>
+          </div>
+        </div>
+
         <div class="overflow-x-auto border border-slate-100 rounded-xl">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
@@ -1808,6 +1818,20 @@
         .filter(e => payFilter === 'ALL' || e.payment === payFilter)
         .filter(e => !kw || (e.memo || '').toLowerCase().includes(kw) || (e.subcategory || '').toLowerCase().includes(kw))
         .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      const fIncomeSum = filtered.filter(e => e.type === 'income').reduce((s, e) => s + Number(e.amount || 0), 0);
+      const fExpenseSum = filtered.filter(e => e.type !== 'income').reduce((s, e) => s + Number(e.amount || 0), 0);
+      const fNetSum = fIncomeSum - fExpenseSum;
+      const fCountEl = document.getElementById('filteredCount');
+      if (fCountEl) {
+        fCountEl.textContent = `${filtered.length}건`;
+        document.getElementById('filteredIncomeSum').textContent = formatKRW(fIncomeSum);
+        document.getElementById('filteredExpenseSum').textContent = formatKRW(fExpenseSum);
+        const fNetWrap = document.getElementById('filteredNetWrap');
+        const fNetEl = document.getElementById('filteredNetSum');
+        fNetEl.textContent = `${fNetSum >= 0 ? '+' : ''}${formatKRW(fNetSum)}`;
+        fNetWrap.className = fNetSum >= 0 ? 'text-emerald-700' : 'text-rose-600';
+      }
 
       const tbody = document.getElementById('expenseTableBody');
       if (!filtered.length) {
