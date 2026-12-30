@@ -405,6 +405,9 @@
             <button onclick="copyPrevMonthBudget()" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
               전월 예산 복사
             </button>
+            <button onclick="openCopyFixedModal()" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-800 bg-slate-800 text-white hover:bg-slate-700 transition">
+              전월 고정비 복사
+            </button>
             <button onclick="openDistributeModal()" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition">
               연간 균등 배분
             </button>
@@ -509,7 +512,7 @@
                 <th class="py-2.5 px-3 font-semibold">메모</th>
                 <th class="py-2.5 px-3 font-semibold">결제수단</th>
                 <th class="py-2.5 px-3 font-semibold text-right">금액</th>
-                <th class="py-2.5 px-3 font-semibold text-center w-24">관리</th>
+                <th class="py-2.5 px-3 font-semibold text-center w-36">관리</th>
               </tr>
             </thead>
             <tbody id="expenseTableBody" class="divide-y divide-slate-100"></tbody>
@@ -609,6 +612,51 @@
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('expenseModal')" class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">취소</button>
           <button id="entrySubmitBtn" type="submit" class="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">추가</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 모달: 전월 고정비 복사 및 수정 -->
+  <div id="copyFixedModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-enter bg-white rounded-2xl max-w-4xl w-full p-6 shadow-soft border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 id="copyFixedModalTitle" class="text-base font-extrabold text-slate-900">전월 고정비 복사</h3>
+          <p class="text-xs text-slate-500 mt-0.5">복사할 항목을 선택하고 필요 시 날짜·결제자·결제수단·금액·메모를 수정한 뒤 추가하세요.</p>
+        </div>
+        <button type="button" onclick="closeModal('copyFixedModal')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+
+      <form onsubmit="applyCopyFixed(event)" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <label class="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="copyFixedCheckAll" checked onchange="toggleAllCopyFixed(this.checked)" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            전체 선택 / 해제
+          </label>
+          <span id="copyFixedSelectedSummary" class="font-bold text-slate-600 tabular-nums">선택 0건 · 합계 ₩0</span>
+        </div>
+
+        <div class="overflow-x-auto max-h-80 overflow-y-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 bg-slate-50 text-slate-500 border-b border-slate-200 z-10">
+              <tr>
+                <th class="py-2.5 px-2.5 w-10 text-center">선택</th>
+                <th class="py-2.5 px-2.5 w-28">카테고리</th>
+                <th class="py-2.5 px-2.5 w-32">날짜</th>
+                <th class="py-2.5 px-2.5 w-20">결제자</th>
+                <th class="py-2.5 px-2.5 w-28">결제수단</th>
+                <th class="py-2.5 px-2.5 w-28 text-right">금액</th>
+                <th class="py-2.5 px-2.5 min-w-[140px]">메모</th>
+              </tr>
+            </thead>
+            <tbody id="copyFixedTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('copyFixedModal')" class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">취소</button>
+          <button type="submit" class="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">선택 항목 복사 추가</button>
         </div>
       </form>
     </div>
@@ -1030,13 +1078,13 @@
         ],
         budgets,
         expenses: [
-          { id: 'inc1', type: 'income', date: `${TARGET_YEAR}-01-25`, category: 'income', subcategory: '급여', costType: 'variable', amount: 5000000, payment: '계좌이체', memo: '1월 급여' },
-          { id: 'e1', type: 'expense', date: `${TARGET_YEAR}-01-05`, category: 'housing', subcategory: '관리비', costType: 'fixed', amount: 950000, payment: '계좌이체', memo: '1월 주거/관리비' },
-          { id: 'e2', type: 'expense', date: `${TARGET_YEAR}-01-12`, category: 'food', subcategory: '시장/마트', costType: 'variable', amount: 390000, payment: '신용카드', memo: '마트 장보기' },
-          { id: 'e3', type: 'expense', date: `${TARGET_YEAR}-01-15`, category: 'education', subcategory: '학원', costType: 'fixed', amount: 500000, payment: '계좌이체', memo: '학원비' },
-          { id: 'inc2', type: 'income', date: `${TARGET_YEAR}-02-25`, category: 'income', subcategory: '급여', costType: 'variable', amount: 5000000, payment: '계좌이체', memo: '2월 급여' },
-          { id: 'e4', type: 'expense', date: `${TARGET_YEAR}-02-05`, category: 'housing', subcategory: '관리비', costType: 'fixed', amount: 950000, payment: '계좌이체', memo: '2월 주거/관리비' },
-          { id: 'e5', type: 'expense', date: `${TARGET_YEAR}-02-14`, category: 'food', subcategory: '외식/배달', costType: 'variable', amount: 680000, payment: '신용카드', memo: '외식 및 배달' },
+          { id: 'inc1', type: 'income', date: `${TARGET_YEAR}-01-25`, category: 'income', subcategory: '급여', costType: 'variable', owner: '남편', amount: 5000000, payment: '계좌이체', memo: '1월 급여' },
+          { id: 'e1', type: 'expense', date: `${TARGET_YEAR}-01-05`, category: 'housing', subcategory: '관리비', costType: 'fixed', owner: '남편', amount: 950000, payment: '계좌이체', memo: '1월 주거/관리비' },
+          { id: 'e2', type: 'expense', date: `${TARGET_YEAR}-01-12`, category: 'food', subcategory: '시장/마트', costType: 'variable', owner: '아내', amount: 390000, payment: '신용카드', memo: '마트 장보기' },
+          { id: 'e3', type: 'expense', date: `${TARGET_YEAR}-01-15`, category: 'education', subcategory: '학원', costType: 'fixed', owner: '아내', amount: 500000, payment: '계좌이체', memo: '학원비' },
+          { id: 'inc2', type: 'income', date: `${TARGET_YEAR}-02-25`, category: 'income', subcategory: '급여', costType: 'variable', owner: '남편', amount: 5000000, payment: '계좌이체', memo: '2월 급여' },
+          { id: 'e4', type: 'expense', date: `${TARGET_YEAR}-02-05`, category: 'housing', subcategory: '관리비', costType: 'fixed', owner: '남편', amount: 950000, payment: '계좌이체', memo: '2월 주거/관리비' },
+          { id: 'e5', type: 'expense', date: `${TARGET_YEAR}-02-14`, category: 'food', subcategory: '외식/배달', costType: 'variable', owner: '아내', amount: 680000, payment: '신용카드', memo: '외식 및 배달' },
         ],
         netWorthHistory: {
           1: 356000000, 2: 360200000, 3: 364800000, 4: 0, 5: 0, 6: 0,
@@ -1843,6 +1891,9 @@
         const isInc = e.type === 'income';
         const owner = e.owner === '아내' ? '아내' : '남편';
         const ownerClass = owner === '남편' ? 'bg-blue-50 text-blue-700' : 'bg-pink-50 text-pink-700';
+        const nextMonthBtn = (!isInc && e.costType === 'fixed')
+          ? `<button onclick="copyFixedToNextMonth('${e.id}')" class="text-xs font-semibold text-emerald-600 hover:text-emerald-800 mr-1.5">다음달복사</button>`
+          : '';
         return `
           <tr class="hover:bg-slate-50/80">
             <td class="py-2.5 px-3 text-xs tabular-nums text-slate-600 whitespace-nowrap">${e.date}</td>
@@ -1865,6 +1916,7 @@
             <td class="py-2.5 px-3 text-xs text-slate-500 whitespace-nowrap">${e.payment}</td>
             <td class="py-2.5 px-3 text-right font-bold tabular-nums whitespace-nowrap ${isInc ? 'text-sky-700' : 'text-slate-900'}">${isInc ? '+' : '-'}${formatKRW(e.amount)}</td>
             <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              ${nextMonthBtn}
               <button onclick="openEditEntryModal('${e.id}')" class="text-xs font-semibold text-slate-500 hover:text-slate-900 mr-1.5">수정</button>
               <button onclick="deleteExpense('${e.id}')" class="text-xs font-semibold text-rose-500 hover:text-rose-700">삭제</button>
             </td>
@@ -1996,6 +2048,165 @@
       saveState(); renderMonthlyView();
       showToast(`${m - 1}월 예산을 ${m}월에 복사했습니다.`);
     }
+
+    // ==================== 고정비 복사 기능 ====================
+    let copyFixedDrafts = [];
+
+    function getClampedDateForMonth(isoDate, targetMonth) {
+      const day = Number((isoDate || '').split('-')[2]) || 1;
+      const maxDay = new Date(TARGET_YEAR, targetMonth, 0).getDate();
+      const safeDay = Math.min(day, maxDay);
+      return `${TARGET_YEAR}-${String(targetMonth).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`;
+    }
+
+    function openCopyFixedModal() {
+      const m = state.selectedMonth;
+      if (m === 1) {
+        showToast('1월은 복사할 전월 데이터가 없습니다.', 'error');
+        return;
+      }
+      const prevMonth = m - 1;
+      const prevFixed = state.expenses
+        .filter(e => e.type !== 'income' && e.costType === 'fixed' && Number((e.date || '').split('-')[1]) === prevMonth)
+        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+      if (!prevFixed.length) {
+        showToast(`${prevMonth}월에 등록된 고정비 내역이 없습니다.`, 'error');
+        return;
+      }
+
+      copyFixedDrafts = prevFixed.map(e => ({
+        checked: true,
+        category: e.category,
+        subcategory: e.subcategory || '기타',
+        date: getClampedDateForMonth(e.date, m),
+        owner: e.owner === '아내' ? '아내' : '남편',
+        payment: e.payment || '계좌이체',
+        amount: Number(e.amount || 0),
+        memo: e.memo || '',
+      }));
+
+      document.getElementById('copyFixedModalTitle').textContent = `${prevMonth}월 고정비 → ${m}월 복사`;
+      document.getElementById('copyFixedCheckAll').checked = true;
+      renderCopyFixedRows();
+      openModal('copyFixedModal');
+    }
+
+    function renderCopyFixedRows() {
+      const tbody = document.getElementById('copyFixedTableBody');
+      const payOpts = ['계좌이체', '신용카드', '체크카드', '현금', '경기지역화폐', '페이머니'];
+
+      tbody.innerHTML = copyFixedDrafts.map((item, idx) => {
+        const cat = state.categories.find(c => c.id === item.category) || { name: '기타', color: '#64748b' };
+        return `
+          <tr class="${item.checked ? 'bg-white' : 'bg-slate-50/70 opacity-60'}">
+            <td class="py-2 px-2.5 text-center">
+              <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="updateCopyFixedDraft(${idx}, 'checked', this.checked)" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            </td>
+            <td class="py-2 px-2.5 whitespace-nowrap">
+              <div class="font-bold text-slate-800 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${cat.color}"></span>${escapeHtml(cat.name)}
+              </div>
+              <div class="text-[11px] text-slate-400">${escapeHtml(item.subcategory)}</div>
+            </td>
+            <td class="py-2 px-2.5">
+              <input type="date" value="${item.date}" onchange="updateCopyFixedDraft(${idx}, 'date', this.value)" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </td>
+            <td class="py-2 px-2.5">
+              <select onchange="updateCopyFixedDraft(${idx}, 'owner', this.value)" class="w-full rounded-lg border border-slate-200 px-1.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="남편" ${item.owner === '남편' ? 'selected' : ''}>남편</option>
+                <option value="아내" ${item.owner === '아내' ? 'selected' : ''}>아내</option>
+              </select>
+            </td>
+            <td class="py-2 px-2.5">
+              <select onchange="updateCopyFixedDraft(${idx}, 'payment', this.value)" class="w-full rounded-lg border border-slate-200 px-1.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                ${payOpts.map(p => `<option value="${p}" ${item.payment === p ? 'selected' : ''}>${p}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-2 px-2.5">
+              <input type="number" min="1" step="any" value="${item.amount}" oninput="updateCopyFixedDraft(${idx}, 'amount', Number(this.value || 0))" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-right text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </td>
+            <td class="py-2 px-2.5">
+              <input type="text" value="${escapeHtml(item.memo)}" oninput="updateCopyFixedDraft(${idx}, 'memo', this.value)" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      updateCopyFixedSummary();
+    }
+
+    function updateCopyFixedDraft(idx, field, value) {
+      if (!copyFixedDrafts[idx]) return;
+      copyFixedDrafts[idx][field] = value;
+      if (field === 'checked') {
+        document.getElementById('copyFixedCheckAll').checked = copyFixedDrafts.every(d => d.checked);
+        renderCopyFixedRows();
+      } else {
+        updateCopyFixedSummary();
+      }
+    }
+
+    function toggleAllCopyFixed(checked) {
+      copyFixedDrafts.forEach(d => { d.checked = checked; });
+      renderCopyFixedRows();
+    }
+
+    function updateCopyFixedSummary() {
+      const selected = copyFixedDrafts.filter(d => d.checked);
+      const sum = selected.reduce((s, d) => s + Number(d.amount || 0), 0);
+      document.getElementById('copyFixedSelectedSummary').textContent = `선택 ${selected.length}건 · 합계 ${formatKRW(sum)}`;
+    }
+
+    function applyCopyFixed(e) {
+      e.preventDefault();
+      const selected = copyFixedDrafts.filter(d => d.checked && Number(d.amount || 0) > 0);
+      if (!selected.length) {
+        showToast('복사할 항목을 1건 이상 선택하세요.', 'error');
+        return;
+      }
+      selected.forEach(d => {
+        state.expenses.push({
+          id: uid(),
+          type: 'expense',
+          date: d.date,
+          category: d.category,
+          subcategory: d.subcategory,
+          costType: 'fixed',
+          owner: d.owner,
+          payment: d.payment,
+          amount: Math.max(1, Number(d.amount)),
+          memo: (d.memo || '').trim(),
+        });
+      });
+      saveState();
+      closeModal('copyFixedModal');
+      renderMonthlyView();
+      showToast(`${state.selectedMonth}월에 고정비 ${selected.length}건이 복사되었습니다.`);
+    }
+
+    function copyFixedToNextMonth(id) {
+      const item = state.expenses.find(e => e.id === id);
+      if (!item) return;
+      const curMonth = Number((item.date || '').split('-')[1]);
+      if (curMonth >= 12) {
+        showToast('12월은 다음 달이 없습니다.', 'error');
+        return;
+      }
+      const nextMonth = curMonth + 1;
+      const copied = {
+        ...item,
+        id: uid(),
+        date: getClampedDateForMonth(item.date, nextMonth),
+      };
+      state.expenses.push(copied);
+      state.selectedMonth = nextMonth;
+      saveState();
+      renderMonthlyView();
+      openEditEntryModal(copied.id);
+      showToast(`${nextMonth}월로 복사되었습니다. 내용을 수정 후 저장하세요.`);
+    }
+
     function openDistributeModal() { openModal('distributeModal'); }
     function applyAnnualDistribute(e) {
       e.preventDefault();
@@ -2249,12 +2460,13 @@
       renderOverview(); renderMonthlyView(); showToast('전체 데이터가 초기화되었습니다.');
     }
     function exportCSV() {
-      const headers = ['날짜', '구분', '전체카테고리', '세부카테고리', '고정/변동', '결제수단', '금액(KRW)', '메모'];
+      const headers = ['날짜', '구분', '전체카테고리', '세부카테고리', '고정/변동', '결제자', '결제수단', '금액(KRW)', '메모'];
       const rows = state.expenses.map(e => {
         const catName = state.categories.find(c => c.id === e.category)?.name || e.category;
         const kindLabel = e.type === 'income' ? '수입' : '지출';
         const costLabel = e.type === 'income' ? '-' : (e.costType === 'fixed' ? '고정비' : '변동비');
-        return [e.date, kindLabel, catName, e.subcategory || '', costLabel, e.payment, e.amount, `"${(e.memo || '').replace(/"/g, '""')}"`].join(',');
+        const ownerLabel = e.owner === '아내' ? '아내' : '남편';
+        return [e.date, kindLabel, catName, e.subcategory || '', costLabel, ownerLabel, e.payment, e.amount, `"${(e.memo || '').replace(/"/g, '""')}"`].join(',');
       });
       const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
